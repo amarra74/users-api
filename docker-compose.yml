@@ -1,0 +1,35 @@
+services:
+  db:
+    image: mysql:8.4
+    container_name: users-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: test
+      MYSQL_USER: app
+      MYSQL_PASSWORD: app
+    ports:
+      - "3307:3306"
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  app:
+    build: .
+    container_name: users-api
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:mysql://db:3306/test?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      DB_USER: app
+      DB_PASSWORD: app
+    ports:
+      - "8080:8080"
+
+volumes:
+  db_data:

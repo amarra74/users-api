@@ -1,0 +1,13 @@
+CREATE DATABASE IF NOT EXISTS test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+USE test;
+
+CREATE TABLE IF NOT EXISTS `user` (
+  iduser INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  cfuser VARCHAR(45) NOT NULL,
+  nome VARCHAR(45) NULL,
+  cognome VARCHAR(45) NULL,
+  mail VARCHAR(65) NULL,
+  indirizzo VARCHAR(65) NULL,
+  PRIMARY KEY (iduser),
+  UNIQUE KEY uq_user_cfuser (cfuser)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

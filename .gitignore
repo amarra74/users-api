@@ -1,0 +1,28 @@
+# Maven
+/target/
+!.mvn/wrapper/maven-wrapper.jar
+
+# Eclipse
+.classpath
+.project
+.settings/
+.metadata/
+
+# IntelliJ (se qualcuno lo usa)
+/.idea/
+/*.iml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Env
+.env
+
+# Docker volumes / local mysql data (se presenti in repo)
+db_data/
+attenzione: i volumi Docker non vanno versionati. 
+L’importante è versionare docker-compose.yml, Dockerfile, init.sql.
