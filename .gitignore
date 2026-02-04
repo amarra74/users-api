@@ -8,7 +8,7 @@
 .settings/
 .metadata/
 
-# IntelliJ (se qualcuno lo usa)
+# IntelliJ
 /.idea/
 /*.iml
 
@@ -22,7 +22,11 @@ Thumbs.db
 # Env
 .env
 
+# Spring initializer
+HELP.md
+
+# Backup files
+* - Copia.*
+
 # Docker volumes / local mysql data (se presenti in repo)
 db_data/
-attenzione: i volumi Docker non vanno versionati. 
-L’importante è versionare docker-compose.yml, Dockerfile, init.sql.

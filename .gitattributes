@@ -1,0 +1,13 @@
+# Default: normalizza i fine riga nel repo
+* text=auto
+
+# File che è meglio tenere in LF (importante per Docker/Linux)
+Dockerfile text eol=lf
+*.sh text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.sql text eol=lf
+
+# Windows scripts (se presenti)
+*.bat text eol=crlf
+*.ps1 text eol=crlf

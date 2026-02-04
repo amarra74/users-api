@@ -83,9 +83,7 @@ public class UserService {
         repo.deleteById(id);
     }
 
-    /**
-     * Upsert per CSV import: usa cf come chiave naturale.
-     */
+   
     @Transactional
     public UserResponse upsertByCodiceFiscale(UserCreateRequest req) {
         String cf = req.codiceFiscale().trim();

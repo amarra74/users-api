@@ -1,11 +1,10 @@
 package com.example.users.controller;
 
-import com.example.users.dto.CsvImportReport;
-import com.example.users.dto.UserCreateRequest;
-import com.example.users.dto.UserResponse;
-import com.example.users.dto.UserUpdateRequest;
-import com.example.users.service.UserService;
-import jakarta.validation.Valid;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+
 import org.apache.commons.csv.CSVFormat;
 import org.apache.commons.csv.CSVParser;
 import org.apache.commons.csv.CSVRecord;
@@ -13,15 +12,26 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-import java.io.InputStreamReader;
-import java.nio.charset.StandardCharsets;
-import java.net.URI;
-import java.util.ArrayList;
-import java.util.List;
+import com.example.users.dto.CsvImportReport;
+import com.example.users.dto.UserCreateRequest;
+import com.example.users.dto.UserResponse;
+import com.example.users.dto.UserUpdateRequest;
+import com.example.users.service.UserService;
+
+import jakarta.validation.Valid;
 
 @RestController
 @RequestMapping("/api/users")
@@ -47,13 +57,12 @@ public class UserController {
         return ResponseEntity.created(location).body(created);
     }
 
-    // READ by id
+ 
     @GetMapping("/{id}")
     public UserResponse get(@PathVariable("id") Integer id) {
         return service.getById(id);
     }
 
-    // SEARCH (filtri opzionali + pageable)
     @GetMapping
     public Page<UserResponse> search(
             @RequestParam(name = "nome", required = false) String nome,
@@ -63,13 +72,11 @@ public class UserController {
         return service.search(nome, cognome, pageable);
     }
 
-    // UPDATE (partial)
     @PutMapping("/{id}")
     public UserResponse update(@PathVariable("id") Integer id, @Valid @RequestBody UserUpdateRequest req) {
         return service.update(id, req);
     }
 
-    // DELETE
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable("id") Integer id) {
         service.delete(id);
@@ -77,7 +84,6 @@ public class UserController {
     }
 
     // CSV IMPORT
-    // Header consigliato:
     // cfuser,nome,cognome,mail,indirizzo
     // Accetta anche "codiceFiscale" al posto di "cfuser"
     @PostMapping(value = "/import-csv", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
