@@ -30,3 +30,9 @@ HELP.md
 
 # Docker volumes / local mysql data (se presenti in repo)
 db_data/
+.env.*
+!.env.example
+backups/
+
+# IGNORE FILE CSV
+samples/*.csv

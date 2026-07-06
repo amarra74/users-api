@@ -11,4 +11,6 @@ public interface UserRepository extends JpaRepository<UserEntity, Integer>, JpaS
     Optional<UserEntity> findByCodiceFiscale(String codiceFiscale);
 
     boolean existsByCodiceFiscale(String codiceFiscale);
+
+    boolean existsByCodiceFiscaleIgnoreCase(String codiceFiscale);
 }

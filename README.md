@@ -1,100 +1,192 @@
-# users-api (Spring Boot + Maven + Java 17)
+# users-api
 
-API REST per CRUD di User, ricerca con filtri opzionali (nome/cognome) e import CSV.
-DB MySQL via Docker.
+API REST Spring Boot 3.2.5 / Java 17 per gestione utenti, import CSV, IAM con Keycloak e audit/storico import su MongoDB.
 
-## Requisiti
+Il progetto è pensato per imparare una modalità **production-like locale** usando Docker Desktop, Eclipse, Postman e GitHub.
+
+## Stack
+
+- Spring Boot 3.2.5
 - Java 17
-- Maven (oppure usa Eclipse con supporto Maven)
-- Docker + Docker Compose (per eseguire DB + app in container)
+- MySQL 8.4 per i dati applicativi degli utenti
+- MongoDB 7 per audit log e storico import CSV
+- Keycloak 26 per IAM / JWT / ruoli
+- Docker Compose per ambiente locale containerizzato
+- Flyway per migrazioni schema MySQL
+- Spring Boot Actuator per health/info
 
-## Avvio con Docker (consigliato)
-Da root progetto:
+## Modalità di esecuzione
 
-```bash
+### Tutto in Docker
+
+```powershell
+docker compose down
 docker compose up --build
 ```
 
-- API: http://localhost:8080
-- DB MySQL: localhost:3306 (db `test`, user `app`, password `app`)
+Servizi principali:
 
-Lo schema e la tabella vengono creati automaticamente da: `docker/mysql/init.sql`.
-
-## Avvio in locale (senza Docker per l'app)
-1) Avvia solo MySQL con Docker:
-
-```bash
-docker compose up db
+```text
+users-api  -> http://localhost:8080
+keycloak   -> http://localhost:8081
+mysql      -> localhost:3307
+mongo      -> localhost:27017
 ```
 
-2) Avvia l'app da Eclipse oppure da terminale:
+### Debug da Eclipse
 
-```bash
-mvn spring-boot:run
+Avvia solo i servizi esterni:
+
+```powershell
+docker compose up -d db keycloak mongo
 ```
 
-### Configurazione DB
-L'app legge queste env var (con default):
-- `DB_URL` (default: jdbc:mysql://localhost:3306/test?... )
-- `DB_USER` (default: app)
-- `DB_PASSWORD` (default: app)
+Poi avvia `UsersApiApplication` da Eclipse con profilo `local`. Se non imposti nulla, il profilo default è `local`.
 
-## Import in Eclipse 2024-06 (4.32.0)
-1. **File > Import...**
-2. **Maven > Existing Maven Projects**
-3. Seleziona la cartella del progetto (quella con `pom.xml`)
-4. Finish
-5. Imposta JDK 17 se richiesto (**Preferences > Java > Installed JREs**)
-6. Run: esegui `UsersApiApplication` come **Spring Boot App**
+## Configurazione tramite .env
 
-## Endpoint
+Il file `.env` non va versionato. Per partire:
 
-### Create
-`POST /api/users`
-```json
-{
-  "codiceFiscale": "RSSMRA80A01H501U",
-  "nome": "Mario",
-  "cognome": "Rossi",
-  "mail": "mario.rossi@example.com",
-  "indirizzo": "Via Roma 1"
-}
+```powershell
+Copy-Item .env.example .env
 ```
 
-### Read
-`GET /api/users/{id}`
+Modifica `.env` solo se vuoi cambiare porte, password locali, CORS, timezone o URI MongoDB.
 
-### Search (filtri opzionali + paging)
-`GET /api/users?nome=mar&cognome=ross&page=0&size=20&sort=cognome,asc`
+## IAM / Keycloak
 
-### Update
-`PUT /api/users/{id}`
-```json
-{
-  "mail": "nuova@mail.it",
-  "indirizzo": "Via Milano 10"
-}
+Admin console:
+
+```text
+http://localhost:8081
+admin / admin
 ```
 
-### Delete
-`DELETE /api/users/{id}` (204)
+Realm applicativo:
 
-### Import CSV
-`POST /api/users/import-csv` (multipart/form-data, part name `file`)
-
-Header consigliato:
-```csv
-cfuser,nome,cognome,mail,indirizzo
-RSSMRA80A01H501U,Mario,Rossi,mario.rossi@example.com,Via Roma 1
+```text
+users-api
 ```
 
-Accetta anche `codiceFiscale` al posto di `cfuser`.
+Utenti locali di test:
 
-L'import esegue un **upsert** basato su `cfuser` (unique).
+```text
+reader / reader       -> USER_READ
+writer / writer       -> USER_READ, USER_WRITE
+importer / importer   -> USER_READ, USER_IMPORT
+admin / admin         -> ADMIN + tutti i permessi
+```
 
-## Git (suggerimento)
-```bash
-git init
-git add .
-git commit -m "chore: bootstrap users-api"
+Token da Postman:
+
+```http
+POST http://localhost:8081/realms/users-api/protocol/openid-connect/token
+Content-Type: application/x-www-form-urlencoded
+
+grant_type=password
+client_id=users-api
+username=admin
+password=admin
+```
+
+Usa `access_token` come Bearer Token nelle API.
+
+## Endpoint principali
+
+```text
+GET    /api/users
+GET    /api/users/{id}
+POST   /api/users
+PUT    /api/users/{id}
+DELETE /api/users/{id}
+POST   /api/users/import-csv
+```
+
+Endpoint admin per MongoDB:
+
+```text
+GET /api/audit-events
+GET /api/audit-events/{id}
+GET /api/imports
+GET /api/imports/{id}
+```
+
+Actuator:
+
+```text
+GET /actuator/health
+GET /actuator/info
+```
+
+## Correlation ID
+
+Ogni richiesta riceve un header:
+
+```text
+X-Correlation-Id
+```
+
+Se il client lo passa, viene riutilizzato. Se manca, viene generato dall'app. Lo stesso valore viene inserito nei log, negli errori `ProblemDetail` e negli audit event MongoDB.
+
+## Flyway
+
+Lo schema MySQL è gestito da:
+
+```text
+src/main/resources/db/migration/V1__create_user_table.sql
+```
+
+Hibernate è configurato con `ddl-auto: validate`, quindi valida lo schema ma non lo crea/modifica automaticamente.
+
+## Backup e restore locali
+
+Backup MySQL:
+
+```powershell
+./scripts/backup-mysql.ps1
+```
+
+Restore MySQL:
+
+```powershell
+./scripts/restore-mysql.ps1 -InputFile backups/mysql/mysql-test-YYYYMMDD-HHMMSS.sql
+```
+
+Backup MongoDB:
+
+```powershell
+./scripts/backup-mongo.ps1
+```
+
+Restore MongoDB:
+
+```powershell
+./scripts/restore-mongo.ps1 -InputFile backups/mongo/mongo-users_api_audit-YYYYMMDD-HHMMSS.archive.gz
+```
+
+## CI GitHub Actions
+
+Workflow:
+
+```text
+.github/workflows/ci.yml
+```
+
+Esegue:
+
+```text
+mvn test
+mvn package
+```
+
+## Test rapidi con Postman
+
+```text
+GET /api/users senza token          -> 401
+GET /api/users con reader           -> 200
+POST /api/users con reader          -> 403
+POST /api/users con writer          -> 200/201
+POST /api/users/import-csv importer -> 200
+GET /api/audit-events con admin     -> 200
+GET /api/imports con admin          -> 200
 ```
