@@ -36,3 +36,6 @@ backups/
 
 # IGNORE FILE CSV
 samples/
+
+# Kubernetes local secrets
+k8s/secrets.yml

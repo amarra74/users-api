@@ -1,0 +1,237 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: keycloak-realm
+  namespace: users-api
+data:
+  users-api-realm.json: |
+    {
+      "realm": "users-api",
+      "enabled": true,
+      "displayName": "Users API",
+      "roles": {
+        "client": {
+          "users-api": [
+            {
+              "name": "USER_READ",
+              "description": "Permette di leggere gli utenti"
+            },
+            {
+              "name": "USER_WRITE",
+              "description": "Permette di creare e modificare utenti"
+            },
+            {
+              "name": "USER_DELETE",
+              "description": "Permette di eliminare utenti"
+            },
+            {
+              "name": "USER_IMPORT",
+              "description": "Permette di importare utenti da CSV"
+            },
+            {
+              "name": "ADMIN",
+              "description": "Permessi amministrativi completi"
+            }
+          ]
+        }
+      },
+      "clients": [
+        {
+          "clientId": "users-api",
+          "name": "users-api",
+          "description": "Client locale per testare Users API da Postman e frontend",
+          "enabled": true,
+          "protocol": "openid-connect",
+          "publicClient": true,
+          "standardFlowEnabled": true,
+          "directAccessGrantsEnabled": true,
+          "serviceAccountsEnabled": false,
+          "implicitFlowEnabled": false,
+          "fullScopeAllowed": true,
+          "redirectUris": [
+            "http://localhost:3000/*",
+            "http://localhost:4200/*",
+            "https://oauth.pstmn.io/v1/callback"
+          ],
+          "webOrigins": [
+            "http://localhost:3000",
+            "http://localhost:4200"
+          ],
+          "attributes": {
+            "pkce.code.challenge.method": "S256"
+          }
+        }
+      ],
+      "users": [
+        {
+          "username": "reader",
+          "enabled": true,
+          "emailVerified": true,
+          "firstName": "Read",
+          "lastName": "Only",
+          "email": "reader@example.com",
+          "credentials": [
+            {
+              "type": "password",
+              "value": "reader",
+              "temporary": false
+            }
+          ],
+          "clientRoles": {
+            "users-api": [
+              "USER_READ"
+            ]
+          }
+        },
+        {
+          "username": "writer",
+          "enabled": true,
+          "emailVerified": true,
+          "firstName": "Write",
+          "lastName": "User",
+          "email": "writer@example.com",
+          "credentials": [
+            {
+              "type": "password",
+              "value": "writer",
+              "temporary": false
+            }
+          ],
+          "clientRoles": {
+            "users-api": [
+              "USER_READ",
+              "USER_WRITE"
+            ]
+          }
+        },
+        {
+          "username": "importer",
+          "enabled": true,
+          "emailVerified": true,
+          "firstName": "Import",
+          "lastName": "User",
+          "email": "importer@example.com",
+          "credentials": [
+            {
+              "type": "password",
+              "value": "importer",
+              "temporary": false
+            }
+          ],
+          "clientRoles": {
+            "users-api": [
+              "USER_READ",
+              "USER_IMPORT"
+            ]
+          }
+        },
+        {
+          "username": "admin",
+          "enabled": true,
+          "emailVerified": true,
+          "firstName": "Admin",
+          "lastName": "User",
+          "email": "admin@example.com",
+          "credentials": [
+            {
+              "type": "password",
+              "value": "admin",
+              "temporary": false
+            }
+          ],
+          "clientRoles": {
+            "users-api": [
+              "ADMIN",
+              "USER_READ",
+              "USER_WRITE",
+              "USER_DELETE",
+              "USER_IMPORT"
+            ]
+          }
+        }
+      ]
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: keycloak
+  namespace: users-api
+  labels:
+    app: keycloak
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: keycloak
+  template:
+    metadata:
+      labels:
+        app: keycloak
+    spec:
+      containers:
+        - name: keycloak
+          image: quay.io/keycloak/keycloak:26.0
+          args:
+            - start-dev
+            - --import-realm
+          ports:
+            - containerPort: 8080
+          env:
+            - name: KEYCLOAK_ADMIN
+              valueFrom:
+                secretKeyRef:
+                  name: users-api-secret
+                  key: keycloak-admin
+            - name: KEYCLOAK_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: users-api-secret
+                  key: keycloak-admin-password
+          volumeMounts:
+            - name: keycloak-realm
+              mountPath: /opt/keycloak/data/import
+              readOnly: true
+          startupProbe:
+            tcpSocket:
+              port: 8080
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            failureThreshold: 30
+          readinessProbe:
+            tcpSocket:
+              port: 8080
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 12
+          livenessProbe:
+            tcpSocket:
+              port: 8080
+            initialDelaySeconds: 90
+            periodSeconds: 20
+            timeoutSeconds: 3
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              memory: 1Gi
+      volumes:
+        - name: keycloak-realm
+          configMap:
+            name: keycloak-realm
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: keycloak
+  namespace: users-api
+spec:
+  type: ClusterIP
+  selector:
+    app: keycloak
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080

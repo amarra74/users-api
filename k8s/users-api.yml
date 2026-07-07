@@ -1,0 +1,110 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: users-api
+  namespace: users-api
+  labels:
+    app: users-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: users-api
+  template:
+    metadata:
+      labels:
+        app: users-api
+    spec:
+      containers:
+        - name: users-api
+          image: ghcr.io/amarra74/users-api:k8s-local
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8080
+          env:
+            - name: SPRING_PROFILES_ACTIVE
+              valueFrom:
+                configMapKeyRef:
+                  name: users-api-config
+                  key: SPRING_PROFILES_ACTIVE
+            - name: DB_URL
+              valueFrom:
+                configMapKeyRef:
+                  name: users-api-config
+                  key: DB_URL
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: users-api-secret
+                  key: mysql-user
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: users-api-secret
+                  key: mysql-password
+            - name: MONGODB_URI
+              valueFrom:
+                configMapKeyRef:
+                  name: users-api-config
+                  key: MONGODB_URI
+            - name: OAUTH2_CLIENT_ID
+              valueFrom:
+                configMapKeyRef:
+                  name: users-api-config
+                  key: OAUTH2_CLIENT_ID
+            - name: OAUTH2_ISSUER_URI
+              valueFrom:
+                configMapKeyRef:
+                  name: users-api-config
+                  key: OAUTH2_ISSUER_URI
+            - name: OAUTH2_JWK_SET_URI
+              valueFrom:
+                configMapKeyRef:
+                  name: users-api-config
+                  key: OAUTH2_JWK_SET_URI
+            - name: CORS_ALLOWED_ORIGINS
+              valueFrom:
+                configMapKeyRef:
+                  name: users-api-config
+                  key: CORS_ALLOWED_ORIGINS
+            - name: APP_LOCAL_ZONE
+              valueFrom:
+                configMapKeyRef:
+                  name: users-api-config
+                  key: APP_LOCAL_ZONE
+          readinessProbe:
+            httpGet:
+              path: /actuator/health/readiness
+              port: 8080
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 12
+          livenessProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            initialDelaySeconds: 60
+            periodSeconds: 20
+            timeoutSeconds: 5
+            failureThreshold: 6
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              memory: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: users-api
+  namespace: users-api
+spec:
+  type: ClusterIP
+  selector:
+    app: users-api
+  ports:
+    - name: http
+      port: 8080
+      targetPort: 8080

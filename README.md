@@ -190,3 +190,66 @@ POST /api/users/import-csv importer -> 200
 GET /api/audit-events con admin     -> 200
 GET /api/imports con admin          -> 200
 ```
+
+## Kubernetes locale
+
+È disponibile una prima configurazione Kubernetes locale nella cartella:
+
+```text
+k8s/
+```
+
+Componenti creati:
+
+```text
+namespace.yml          -> namespace users-api
+configmap.yml          -> configurazioni non segrete
+secrets.example.yml    -> secret demo locali
+mysql.yml              -> MySQL + PVC + Service
+mongo.yml              -> MongoDB + PVC + Service
+keycloak.yml           -> Keycloak + realm users-api importato da ConfigMap
+users-api.yml          -> Deployment + Service della Spring Boot API
+```
+
+Profilo Spring dedicato:
+
+```text
+src/main/resources/application-k8s.yml
+```
+
+Flusso rapido con Docker Desktop Kubernetes:
+
+```powershell
+docker build -t users-api:local .
+
+kubectl apply -f k8s/namespace.yml
+kubectl apply -f k8s/configmap.yml
+kubectl apply -f k8s/secrets.example.yml
+kubectl apply -f k8s/mysql.yml
+kubectl apply -f k8s/mongo.yml
+kubectl apply -f k8s/keycloak.yml
+kubectl apply -f k8s/users-api.yml
+
+kubectl -n users-api get pods
+```
+
+Port-forward per testare da Postman:
+
+```powershell
+kubectl -n users-api port-forward svc/users-api 8080:8080
+kubectl -n users-api port-forward svc/keycloak 8081:8080
+```
+
+Endpoint locali dopo il port-forward:
+
+```text
+users-api  -> http://localhost:8080
+keycloak   -> http://localhost:8081
+```
+
+Per dettagli e troubleshooting vedi:
+
+```text
+k8s/README.md
+```
+

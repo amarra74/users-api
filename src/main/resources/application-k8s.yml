@@ -1,0 +1,18 @@
+spring:
+  datasource:
+    url: ${DB_URL:jdbc:mysql://mysql:3306/test?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    username: ${DB_USER:app}
+    password: ${DB_PASSWORD:app}
+
+  data:
+    mongodb:
+      uri: ${MONGODB_URI:mongodb://mongo:27017/users_api_audit}
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # In Kubernetes locale, i token presi da Postman tramite port-forward hanno issuer localhost.
+          issuer-uri: ${OAUTH2_ISSUER_URI:http://localhost:8081/realms/users-api}
+          # Dentro il cluster, users-api raggiunge Keycloak tramite il Service Kubernetes.
+          jwk-set-uri: ${OAUTH2_JWK_SET_URI:http://keycloak:8080/realms/users-api/protocol/openid-connect/certs}
